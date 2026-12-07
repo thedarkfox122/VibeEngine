@@ -28,6 +28,7 @@ jobs:
           haxelib install lime 8.1.2 --quiet
           haxelib install openfl 9.3.3 --quiet
           haxelib install flixel 5.6.2 --quiet
+          haxelib install hxcpp 4.3.2 --quiet
           haxelib run lime setup -alias -y
       - name: Configurar Android
         run: |
