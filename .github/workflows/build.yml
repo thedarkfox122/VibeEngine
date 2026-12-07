@@ -39,7 +39,18 @@ jobs:
       - name: Compilar
         working-directory: VibeEngine
         run: haxelib run lime build android -final
+      - name: Buscar y firmar APK
+        run: |
+          mkdir -p out
+          find VibeEngine/export -name "*.apk" -o -name "*.aab"
+          APK=$(find VibeEngine/export -name "*.apk" | head -n1)
+          echo "APK encontrado: $APK"
+          test -n "$APK"
+          keytool -genkey -keystore debug.keystore -storepass android -alias key -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Vibe"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f -p 4 "$APK" out/aligned.apk
+          $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out out/VibeEngine.apk out/aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: VibeEngine-APK
-          path: VibeEngine/export/release/android/bin/app/build/outputs/apk/**/*.apk
+          path: out/VibeEngine.apk
