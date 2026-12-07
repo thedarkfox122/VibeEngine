@@ -17,6 +17,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Cache de Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Android NDK
         id: ndk
         uses: nttld/setup-ndk@v1
@@ -38,12 +47,17 @@ jobs:
           haxelib run lime config ANDROID_SETUP true
       - name: Compilar
         working-directory: VibeEngine
+        timeout-minutes: 60
         run: haxelib run lime build android -final
       - name: Buscar y firmar APK
         run: |
           mkdir -p out
-          find VibeEngine/export -name "*.apk" -o -name "*.aab"
-          APK=$(find VibeEngine/export -name "*.apk" | head -n1)
+          echo "== Estructura =="
+          ls -la
+          ls -la VibeEngine
+          echo "== APK/AAB en todo el workspace =="
+          find . -name "*.apk" -o -name "*.aab" | grep -v "^./out" || true
+          APK=$(find . -name "*.apk" -not -path "./out/*" | head -n1)
           echo "APK encontrado: $APK"
           test -n "$APK"
           keytool -genkey -keystore debug.keystore -storepass android -alias key -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Vibe"
@@ -54,3 +68,4 @@ jobs:
         with:
           name: VibeEngine-APK
           path: out/VibeEngine.apk
+          
